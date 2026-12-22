@@ -24,12 +24,10 @@
   h1 { font-size: clamp(4rem, 10vw, 8.5rem); line-height: .82; }
   .intro p { margin-top: 1.25rem; max-width: 26rem; }
   form { display: grid; gap: .5rem; }
-  .stack { display: grid; gap: 1.75rem; }
   label { font-weight: 700; }
   input { width: 100%; min-width: 0; padding: .7rem .9rem .55rem; background: var(--paper); color: var(--onion); border: 0; border-radius: 4px; }
   .team { border-left: 12px solid var(--c); }
-  .row { display: flex; gap: .5rem; }
-  .plain { flex: none; justify-self: start; padding: .7rem 1.1rem .55rem; background: none; border: 3px solid var(--onion); border-radius: 4px; font-weight: 700; }
+  .plain { justify-self: start; padding: .7rem 1.1rem .55rem; background: none; border: 3px solid var(--onion); border-radius: 4px; font-weight: 700; }
   .start { padding: 1.1rem 1rem .9rem; background: var(--onion); color: var(--paper); border: 0; border-radius: 4px; font-size: 1.6rem; font-weight: 900; }
   .bad { font-weight: 700; color: #8f1408; }
 
@@ -63,29 +61,19 @@
 <main id="setup">
   <div class="intro">
     <h1>Salad Bowl</h1>
-    <p>Two teams, one bowl of words, three rounds. Every turn is 60 seconds, and every word you guess is a point.</p>
+    <p>Two teams, one bowl of over 100 words, three rounds. Every turn is 60 seconds, and every word you guess is a point.</p>
     <svg class="bowl" viewBox="0 0 300 130" aria-hidden="true"></svg>
   </div>
-  <div class="stack">
-    <form id="words">
-      <label for="word">Add your own words</label>
-      <div class="row">
-        <input id="word" maxlength="40" autocomplete="off" placeholder="Type a word, then press Enter">
-        <button class="plain">Add word</button>
-      </div>
-      <p id="count" role="status"></p>
-    </form>
-    <form id="teams">
-      <label for="t0">Team Tomato</label>
-      <input id="t0" class="team" style="--c: var(--tomato)" autocomplete="off">
-      <label for="t1">Team Cucumber</label>
-      <input id="t1" class="team" style="--c: var(--cucumber)" autocomplete="off">
-      <p>Put a comma between names.</p>
-      <button type="button" id="mix" class="plain">Mix the teams</button>
-      <p id="error" class="bad" role="alert"></p>
-      <button class="start">Start the game</button>
-    </form>
-  </div>
+  <form id="teams">
+    <label for="t0">Team Tomato</label>
+    <input id="t0" class="team" style="--c: var(--tomato)" autocomplete="off">
+    <label for="t1">Team Cucumber</label>
+    <input id="t1" class="team" style="--c: var(--cucumber)" autocomplete="off">
+    <p>Put a comma between names.</p>
+    <button type="button" id="mix" class="plain">Mix the teams</button>
+    <p id="error" class="bad" role="alert"></p>
+    <button class="start">Start the game</button>
+  </form>
 </main>
 
 <main id="game" hidden>
@@ -106,7 +94,7 @@ import * as G from "./game.mjs";
 const TURN_SECONDS = 60;
 const $ = (id) => document.getElementById(id);
 const names = (id) => $(id).value.split(",").map((n) => n.trim()).filter(Boolean);
-let myWords = [], game = null, deadline = 0, timer = 0, lockedUntil = 0, audio;
+let game = null, deadline = 0, timer = 0, lockedUntil = 0, audio;
 
 function drawBowl(svg, slips) {
   const rects = Array.from({ length: Math.min(slips, 40) }, (_, i) => {
@@ -122,13 +110,6 @@ function mix() {
   const half = Math.ceil(all.length / 2);
   $("t0").value = all.slice(0, half).join(", ");
   $("t1").value = all.slice(half).join(", ");
-}
-
-function showCount(note = "") {
-  const n = myWords.length;
-  const fill = Math.max(0, G.BOWL_SIZE - n);
-  $("count").textContent = `${note}${n} of your words in the bowl, hidden so nobody peeks.` +
-    (fill ? ` We'll add ${fill} common ones.` : "");
 }
 
 function beep() {
@@ -202,24 +183,12 @@ function press() {
     if (game.phase === "play") render(); else endTurn();
   } else {
     game = null;
-    myWords = [];
     delete document.body.dataset.team;
     $("game").hidden = true;
     $("setup").hidden = false;
-    showCount();
   }
 }
 
-$("words").onsubmit = (e) => {
-  e.preventDefault();
-  const w = $("word").value.trim();
-  if (!w) return;
-  const repeat = G.hasWord(myWords, w);
-  if (!repeat) myWords.push(w);
-  $("word").value = "";
-  $("word").focus();
-  showCount(repeat ? "That word is already in. " : "");
-};
 $("mix").onclick = mix;
 $("teams").onsubmit = (e) => {
   e.preventDefault();
@@ -228,7 +197,7 @@ $("teams").onsubmit = (e) => {
   $("error").textContent = ok ? "" : "Each team needs at least 2 names: one to act, one to guess.";
   if (!ok) return;
   audio ??= new AudioContext();
-  game = G.newGame(teams, G.makeBowl(myWords));
+  game = G.newGame(teams, G.makeBowl());
   $("setup").hidden = true;
   $("game").hidden = false;
   document.activeElement.blur();
@@ -240,12 +209,11 @@ for (const type of ["keydown", "keyup"]) addEventListener(type, (e) => {
   e.preventDefault(); // stops the focused button from also clicking
   if (type === "keydown" && !e.repeat) press();
 });
-addEventListener("beforeunload", (e) => { if (game || myWords.length) e.preventDefault(); });
+addEventListener("beforeunload", (e) => { if (game) e.preventDefault(); });
 
 $("t0").value = G.NAMES.join(", ");
 mix();
-showCount();
-drawBowl(document.querySelector("#setup .bowl"), G.BOWL_SIZE);
+drawBowl(document.querySelector("#setup .bowl"), 30);
 </script>
 </body>
 </html>

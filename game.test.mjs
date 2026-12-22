@@ -1,15 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeBowl, newGame, guessed, timeUp, player, word, NAMES, BOWL_SIZE } from "./game.mjs";
+import { makeBowl, newGame, guessed, timeUp, player, word, NAMES, COMMON } from "./game.mjs";
 
-test("bowl keeps player words, adds some names, has no duplicates", () => {
-  const bowl = makeBowl(["PLANE", "volcano"]);
-  assert.equal(bowl.length, BOWL_SIZE);
-  assert.ok(bowl.includes("PLANE") && bowl.includes("volcano"));
-  assert.equal(new Set(bowl.map((w) => w.toLowerCase())).size, BOWL_SIZE);
+test("bowl has 100 common words and three names, no duplicates", () => {
+  const bowl = makeBowl();
+  assert.equal(COMMON.length, 100);
+  assert.equal(new Set(bowl).size, 103);
   assert.equal(bowl.filter((w) => NAMES.includes(w)).length, 3);
-  const many = Array.from({ length: 40 }, (_, i) => `w${i}`);
-  assert.deepEqual(makeBowl(many).sort(), many.sort());
 });
 
 test("time up returns the word and passes to the other team", () => {
