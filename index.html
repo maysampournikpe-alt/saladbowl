@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salad Bowl</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥗</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --lemon: #ffd23f; --tomato: #c4301c; --cucumber: #1d6b3c; --onion: #4a1539; --paper: #fff; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { min-height: 100dvh; background: var(--lemon); color: var(--onion); font: 500 1.125rem/1.4 Grandstander, "Trebuchet MS", sans-serif; }
+  body[data-team="0"] { background: var(--tomato); color: var(--paper); }
+  body[data-team="1"] { background: var(--cucumber); color: var(--paper); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 4px solid var(--onion); outline-offset: 3px; }
+  body[data-team] :focus-visible { outline-color: var(--lemon); }
+  h1, h2 { font-weight: 900; line-height: 1; text-wrap: balance; }
+
+  #setup { min-height: 100dvh; max-width: 74rem; margin: auto; padding: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 4rem; align-items: center; }
+  h1 { font-size: clamp(4rem, 10vw, 8.5rem); line-height: .82; }
+  .intro p { margin-top: 1.25rem; max-width: 26rem; }
+  form { display: grid; gap: .5rem; }
+  .stack { display: grid; gap: 1.75rem; }
+  label { font-weight: 700; }
+  input { width: 100%; min-width: 0; padding: .7rem .9rem .55rem; background: var(--paper); color: var(--onion); border: 0; border-radius: 4px; }
+  .team { border-left: 12px solid var(--c); }
+  .row { display: flex; gap: .5rem; }
+  .plain { flex: none; justify-self: start; padding: .7rem 1.1rem .55rem; background: none; border: 3px solid var(--onion); border-radius: 4px; font-weight: 700; }
+  .start { padding: 1.1rem 1rem .9rem; background: var(--onion); color: var(--paper); border: 0; border-radius: 4px; font-size: 1.6rem; font-weight: 900; }
+  .bad { font-weight: 700; color: #8f1408; }
+
+  #game { height: 100dvh; min-height: 34rem; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; padding: 1.5rem 2rem 0; font-weight: 700; }
+  .bar > :last-child { text-align: right; }
+  .score { display: block; font-size: 3.5rem; font-weight: 900; line-height: 1; }
+  #clock { font-size: 5rem; font-weight: 900; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+  #clock.low { color: var(--lemon); }
+  #stage { width: 100%; padding: 1rem 2rem; display: grid; place-content: center; justify-items: center; gap: 1.25rem; text-align: center; background: none; border: 0; }
+  #stage:focus-visible { outline-offset: -8px; }
+  #big { font-size: clamp(2.75rem, 8vw, 6.5rem); font-weight: 900; line-height: 1; overflow-wrap: anywhere; }
+  #stage.slip #big { padding: .55em .7em .4em; background: var(--paper); color: var(--onion); transform: rotate(-2deg); animation: pull .22s ease-out; }
+  #stage.slip.odd #big { transform: rotate(1.5deg); }
+  #sub { font-size: 1.5rem; max-width: 38rem; }
+  #hint { font-size: 1.25rem; font-weight: 700; padding: .7rem 1.2rem .55rem; background: var(--lemon); color: var(--onion); border-radius: 4px; }
+  @keyframes pull { from { translate: 0 45vh; scale: .4; } }
+  .bowl { display: block; width: min(30rem, 80vw); margin: 0 auto; }
+  .intro .bowl { margin: 2rem 0 0; width: min(24rem, 100%); }
+  .bowl path { fill: var(--onion); }
+  .bowl rect { fill: var(--paper); stroke: var(--onion); stroke-width: 1.5; }
+  @media (max-width: 52rem) {
+    #setup { grid-template-columns: 1fr; padding: 1.5rem; }
+    .intro .bowl { display: none; }
+    .bar { padding: 1rem 1rem 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { #stage.slip #big { animation: none; } }
+</style>
+</head>
+<body>
+<main id="setup">
+  <div class="intro">
+    <h1>Salad Bowl</h1>
+    <p>Two teams, one bowl of words, three rounds. Every turn is 60 seconds, and every word you guess is a point.</p>
+    <svg class="bowl" viewBox="0 0 300 130" aria-hidden="true"></svg>
+  </div>
+  <div class="stack">
+    <form id="words">
+      <label for="word">Add your own words</label>
+      <div class="row">
+        <input id="word" maxlength="40" autocomplete="off" placeholder="Type a word, then press Enter">
+        <button class="plain">Add word</button>
+      </div>
+      <p id="count" role="status"></p>
+    </form>
+    <form id="teams">
+      <label for="t0">Team Tomato</label>
+      <input id="t0" class="team" style="--c: var(--tomato)" autocomplete="off">
+      <label for="t1">Team Cucumber</label>
+      <input id="t1" class="team" style="--c: var(--cucumber)" autocomplete="off">
+      <p>Put a comma between names.</p>
+      <button type="button" id="mix" class="plain">Mix the teams</button>
+      <p id="error" class="bad" role="alert"></p>
+      <button class="start">Start the game</button>
+    </form>
+  </div>
+</main>
+
+<main id="game" hidden>
+  <div class="bar">
+    <div>Team Tomato <span class="score" id="s0"></span></div>
+    <div id="clock" role="timer"></div>
+    <div>Team Cucumber <span class="score" id="s1"></span></div>
+  </div>
+  <button id="stage">
+    <span id="big"></span><span id="sub"></span><span id="hint"></span>
+  </button>
+  <svg class="bowl" viewBox="0 0 300 130" aria-hidden="true"></svg>
+</main>
+
+<script type="module">
+import * as G from "./game.mjs";
+
+const TURN_SECONDS = 60;
+const $ = (id) => document.getElementById(id);
+const names = (id) => $(id).value.split(",").map((n) => n.trim()).filter(Boolean);
+let myWords = [], game = null, deadline = 0, timer = 0, lockedUntil = 0, audio;
+
+function drawBowl(svg, slips) {
+  const rects = Array.from({ length: Math.min(slips, 40) }, (_, i) => {
+    const x = 35 + (i * 71) % 197, turn = (i * 53) % 80 - 40;
+    const y = 14 + ((i * 37) % 41) * 0.6 + Math.abs(x - 133) / 6; // heaped in the middle
+    return `<rect x="${x}" y="${y}" width="34" height="18" transform="rotate(${turn} ${x + 17} ${y + 9})"/>`;
+  });
+  svg.innerHTML = rects.join("") + '<path d="M15 55H285C285 100 235 130 150 130S15 100 15 55Z"/>';
+}
+
+function mix() {
+  const all = G.shuffle([...names("t0"), ...names("t1")]);
+  const half = Math.ceil(all.length / 2);
+  $("t0").value = all.slice(0, half).join(", ");
+  $("t1").value = all.slice(half).join(", ");
+}
+
+function showCount(note = "") {
+  const n = myWords.length;
+  const fill = Math.max(0, G.BOWL_SIZE - n);
+  $("count").textContent = `${note}${n} of your words in the bowl, hidden so nobody peeks.` +
+    (fill ? ` We'll add ${fill} common ones.` : "");
+}
+
+function beep() {
+  const o = audio.createOscillator(), v = audio.createGain();
+  o.frequency.value = 330;
+  v.gain.value = 0.3;
+  o.connect(v).connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.7);
+}
+
+function tick() {
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  if (!left) {
+    G.timeUp(game);
+    beep();
+    endTurn();
+    return;
+  }
+  $("clock").textContent = left;
+  $("clock").classList.toggle("low", left <= 10);
+}
+
+function endTurn() {
+  clearInterval(timer);
+  lockedUntil = Date.now() + 1200; // a late space press must not start the next turn
+  render();
+}
+
+function render() {
+  const { phase, round, scores, team, bowl } = game;
+  const [a, b] = scores;
+  const playing = phase === "play", over = phase === "over";
+  $("s0").textContent = a;
+  $("s1").textContent = b;
+  $("stage").classList.toggle("slip", playing);
+  $("stage").classList.toggle("odd", bowl.length % 2 === 1);
+  drawBowl(document.querySelector("#game .bowl"), bowl.length);
+  if (!playing) { $("clock").textContent = ""; $("clock").classList.remove("low"); }
+  document.body.dataset.team = over ? (a >= b ? 0 : 1) : team;
+
+  // Replace the node so the slip animation restarts for each word.
+  const big = $("big").cloneNode();
+  $("big").replaceWith(big);
+  if (over) {
+    if (a === b) delete document.body.dataset.team;
+    big.textContent = a === b ? "It's a tie" : `Team ${a > b ? "Tomato" : "Cucumber"} wins`;
+    $("sub").textContent = `${Math.max(a, b)} to ${Math.min(a, b)}`;
+    $("hint").textContent = "Press space to play again";
+  } else if (playing) {
+    big.textContent = G.word(game);
+    $("sub").textContent = `Round ${round + 1}: ${G.ROUNDS[round].name}`;
+    $("hint").textContent = "Press space when they get it";
+  } else {
+    big.textContent = `${G.player(game)}, take the laptop`;
+    $("sub").textContent = `Round ${round + 1}: ${G.ROUNDS[round].name}. ${G.ROUNDS[round].rule}`;
+    $("hint").textContent = "Press space to start";
+  }
+}
+
+function press() {
+  if (Date.now() < lockedUntil) return;
+  if (game.phase === "ready") {
+    game.phase = "play";
+    deadline = Date.now() + TURN_SECONDS * 1000;
+    timer = setInterval(tick, 200);
+    tick();
+    render();
+  } else if (game.phase === "play") {
+    G.guessed(game);
+    if (game.phase === "play") render(); else endTurn();
+  } else {
+    game = null;
+    myWords = [];
+    delete document.body.dataset.team;
+    $("game").hidden = true;
+    $("setup").hidden = false;
+    showCount();
+  }
+}
+
+$("words").onsubmit = (e) => {
+  e.preventDefault();
+  const w = $("word").value.trim();
+  if (!w) return;
+  const repeat = G.hasWord(myWords, w);
+  if (!repeat) myWords.push(w);
+  $("word").value = "";
+  $("word").focus();
+  showCount(repeat ? "That word is already in. " : "");
+};
+$("mix").onclick = mix;
+$("teams").onsubmit = (e) => {
+  e.preventDefault();
+  const teams = [names("t0"), names("t1")];
+  const ok = teams.every((t) => t.length >= 2);
+  $("error").textContent = ok ? "" : "Each team needs at least 2 names: one to act, one to guess.";
+  if (!ok) return;
+  audio ??= new AudioContext();
+  game = G.newGame(teams, G.makeBowl(myWords));
+  $("setup").hidden = true;
+  $("game").hidden = false;
+  document.activeElement.blur();
+  render();
+};
+$("stage").onclick = press;
+for (const type of ["keydown", "keyup"]) addEventListener(type, (e) => {
+  if (!game || e.code !== "Space") return;
+  e.preventDefault(); // stops the focused button from also clicking
+  if (type === "keydown" && !e.repeat) press();
+});
+addEventListener("beforeunload", (e) => { if (game || myWords.length) e.preventDefault(); });
+
+$("t0").value = G.NAMES.join(", ");
+mix();
+showCount();
+drawBowl(document.querySelector("#setup .bowl"), G.BOWL_SIZE);
+</script>
+</body>
+</html>
