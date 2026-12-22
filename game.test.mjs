@@ -37,3 +37,28 @@ test("same words are played three rounds, then the game ends", () => {
   assert.equal(g.phase, "over");
   assert.equal(g.scores[0] + g.scores[1], 6);
 });
+
+test("each round is one turn per player and replays only round 1's words", () => {
+  const g = newGame([["a", "b"], ["c", "d"]], makeBowl());
+  const seen = [];
+  for (let turn = 0; turn < 4; turn++) {
+    assert.equal(g.round, 0);
+    seen.push(word(g));
+    guessed(g);
+    timeUp(g);
+  }
+  for (const round of [1, 2]) {
+    assert.equal(g.round, round);
+    assert.deepEqual([...g.bowl].sort(), [...seen].sort());
+    for (let turn = 0; turn < 4; turn++) timeUp(g);
+  }
+  assert.equal(g.phase, "over");
+});
+
+test("a first round with no guesses still leaves words to play", () => {
+  const g = newGame([["a"], ["b"]], ["x", "y"]);
+  timeUp(g);
+  timeUp(g);
+  assert.equal(g.round, 1);
+  assert.equal(g.bowl.length, 2);
+});
